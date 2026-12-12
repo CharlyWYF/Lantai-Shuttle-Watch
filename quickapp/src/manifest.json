@@ -1,0 +1,37 @@
+{
+  "package": "com.charlyw.lantai",
+  "name": "兰台下一班",
+  "versionName": "0.7.2",
+  "versionCode": 13,
+  "minPlatformVersion": 1200,
+  "icon": "/common/logo.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.storage"
+    }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 432
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/station": {
+        "component": "station"
+      },
+      "pages/mode": {
+        "component": "mode"
+      }
+    }
+  }
+}

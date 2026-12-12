@@ -1,0 +1,168 @@
+<template>
+  <div class="{{rootClass}}" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <div class="head">
+      <div class="back" onclick="back">
+        <text class="chev">〈</text>
+        <text class="title">时刻表</text>
+      </div>
+    </div>
+
+    <div class="card" onclick="choose('auto')">
+      <text class="name">自动</text>
+      <text class="dot" if="{{pref === 'auto'}}">●</text>
+    </div>
+    <div class="card" onclick="choose('work')">
+      <text class="name">工作日</text>
+      <text class="dot" if="{{pref === 'work'}}">●</text>
+    </div>
+    <div class="card" onclick="choose('holiday')">
+      <text class="name">节假日</text>
+      <text class="dot" if="{{pref === 'holiday'}}">●</text>
+    </div>
+
+    <text class="hint">自动：按国家法定节假日与调休判断</text>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import { getMode, loadMode, setMode } from '../../common/mode.js'
+
+export default {
+  private: {
+    pref: 'auto',
+    rootClass: 'page',
+    leaving: false,
+    sx: 0,
+    sy: 0,
+    tracking: false
+  },
+  onShow() {
+    this.pref = getMode()
+    loadMode(() => { this.pref = getMode() })
+  },
+  choose(value) {
+    setMode(value)
+    this.pref = getMode()
+    this.leave()
+  },
+  back() {
+    this.leave()
+  },
+  onBackPress() {
+    this.leave()
+    return true
+  },
+  onTouchStart(e) {
+    const t = e.touches && e.touches[0]
+    if (!t) return
+    this.sx = t.clientX
+    this.sy = t.clientY
+    this.tracking = true
+  },
+  onTouchEnd(e) {
+    const t = e.changedTouches && e.changedTouches[0]
+    if (!t || !this.tracking) return
+    this.tracking = false
+    const dx = t.clientX - this.sx
+    const dy = t.clientY - this.sy
+    if (Math.abs(dy) > 50) return
+    if (dx > 70) this.leave()
+  },
+  leave() {
+    if (this.leaving) return
+    this.leaving = true
+    this.rootClass = 'page out'
+    setTimeout(() => router.back(), 160)
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 432px;
+  height: 514px;
+  background-color: #000000;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.page {
+  animation-name: pageIn;
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+
+.out {
+  animation-name: pageOut;
+  animation-duration: 160ms;
+  animation-timing-function: ease-in;
+}
+
+@keyframes pageIn {
+  0% { transform: translateX(64px); opacity: 0; }
+  100% { transform: translateX(0px); opacity: 1; }
+}
+
+@keyframes pageOut {
+  0% { transform: translateX(0px); opacity: 1; }
+  100% { transform: translateX(48px); opacity: 0; }
+}
+
+.head {
+  width: 432px;
+  height: 48px;
+  padding-left: 32px;
+  padding-right: 32px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.back {
+  flex-direction: row;
+  align-items: center;
+}
+
+.chev {
+  font-size: 30px;
+  color: #ffffff;
+  margin-right: 6px;
+}
+
+.title {
+  font-size: 30px;
+  color: #ffffff;
+}
+
+.card {
+  width: 432px;
+  height: 96px;
+  margin-top: 12px;
+  border-radius: 24px;
+  background-color: #1c1c1e;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 32px;
+  padding-right: 28px;
+}
+
+.name {
+  font-size: 32px;
+  color: #ffffff;
+}
+
+.dot {
+  font-size: 22px;
+  color: #ff453a;
+}
+
+.hint {
+  font-size: 16px;
+  color: #ffffff;
+  font-weight: bold;
+  margin-top: 16px;
+}
+</style>

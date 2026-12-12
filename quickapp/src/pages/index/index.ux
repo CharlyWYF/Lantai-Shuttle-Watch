@@ -1,0 +1,159 @@
+<template>
+  <div class="{{rootClass}}" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <div class="head">
+      <text class="clock">{{clock}}</text>
+      <div class="mode-hit" onclick="gotoMode"><text class="mode">{{modeText}}</text></div>
+    </div>
+
+    <div class="card" onclick="open(0)">
+      <text class="name">兰台</text>
+    </div>
+    <div class="card" onclick="open(1)">
+      <text class="name">北门</text>
+    </div>
+    <div class="card" onclick="open(2)">
+      <text class="name">纪忠楼</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import { chinaNow, automaticMode, headerText, pad2 } from '../../common/schedule.js'
+import { getMode, loadMode } from '../../common/mode.js'
+
+export default {
+  private: {
+    clock: '--:--',
+    modeText: '',
+    rootClass: 'page',
+    sx: 0,
+    sy: 0,
+    tracking: false,
+    openedAt: 0,
+    timer: 0
+  },
+  onShow() {
+    loadMode(() => this.render())
+    this.render()
+    clearInterval(this.timer)
+    this.timer = setInterval(() => this.render(), 10000)
+  },
+  onHide() {
+    clearInterval(this.timer)
+  },
+  render() {
+    const now = chinaNow()
+    const pref = getMode()
+    const mode = pref === 'auto' ? automaticMode(now.day, now.date) : pref
+    this.clock = `${pad2(now.hour)}:${pad2(now.min)}`
+    this.modeText = headerText(now, mode, pref !== 'auto')
+  },
+  open(station) {
+    if (Date.now() - this.openedAt < 600) return
+    router.push({ uri: '/pages/station', params: { station } })
+  },
+  onTouchStart(e) {
+    const t = e.touches && e.touches[0]
+    if (!t) return
+    this.sx = t.clientX
+    this.sy = t.clientY
+    this.tracking = true
+  },
+  onTouchEnd(e) {
+    const t = e.changedTouches && e.changedTouches[0]
+    if (!t || !this.tracking) return
+    this.tracking = false
+    const dx = t.clientX - this.sx
+    const dy = t.clientY - this.sy
+    if (Math.abs(dy) > 50) return
+    if (dx < -70) this.gotoMode()
+  },
+  gotoMode() {
+    const now = Date.now()
+    if (now - this.openedAt < 600) return
+    this.openedAt = now
+    router.push({ uri: '/pages/mode' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 432px;
+  height: 514px;
+  background-color: #000000;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 36px;
+  padding-bottom: 40px;
+}
+
+.page {
+  animation-name: pageIn;
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+
+.out {
+  animation-name: pageOut;
+  animation-duration: 160ms;
+  animation-timing-function: ease-in;
+}
+
+@keyframes pageIn {
+  0% { transform: translateX(64px); opacity: 0; }
+  100% { transform: translateX(0px); opacity: 1; }
+}
+
+@keyframes pageOut {
+  0% { transform: translateX(0px); opacity: 1; }
+  100% { transform: translateX(48px); opacity: 0; }
+}
+
+.head {
+  width: 432px;
+  height: 48px;
+  padding-left: 32px;
+  padding-right: 32px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.clock {
+  font-size: 24px;
+  color: #ffffff;
+}
+
+.mode-hit {
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding-left: 12px;
+}
+
+.mode {
+  font-size: 18px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.card {
+  width: 432px;
+  height: 118px;
+  margin-top: 12px;
+  border-radius: 24px;
+  background-color: #1c1c1e;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-left: 32px;
+}
+
+.name {
+  font-size: 40px;
+  color: #ffffff;
+}
+</style>

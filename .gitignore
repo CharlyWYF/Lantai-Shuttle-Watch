@@ -1,0 +1,9 @@
+node_modules/
+.npm-cache/
+.home/
+.temp_quickapp/
+quickapp/build/
+quickapp/dist/
+*.rpk
+ref/
+.DS_Store

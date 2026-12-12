@@ -1,0 +1,369 @@
+<template>
+  <div class="{{rootClass}}" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <div class="topbar">
+      <div class="back" onclick="back">
+        <text class="chev">〈</text>
+        <text class="station">{{stationName}}</text>
+      </div>
+      <div class="head-right" onclick="gotoMode">
+        <text class="mode">{{modeText}}</text>
+        <text class="clock">{{clock}}</text>
+      </div>
+    </div>
+
+    <scroll id="screen" class="screen" scroll-y="true" rotation-sensitivity="2">
+      <div class="content">
+        <div class="hero">
+          <div class="hero-top">
+            <text class="label" if="{{label}}">{{label}}</text>
+            <div class="hero-dests" if="{{dests.length}}">
+              <text class="dest" for="(i, d) in dests">{{d}}</text>
+            </div>
+          </div>
+
+          <text class="big" if="{{state === 'normal' || state === 'imminent' || state === 'cycleWait'}}">{{big}}</text>
+          <text class="big-small" if="{{state === 'cycle' || state === 'ended' || state === 'noTimetable'}}">{{big}}</text>
+
+          <div class="count" if="{{state === 'normal' || state === 'cycleWait'}}">
+            <text class="count-word">还有</text>
+            <text class="count-num">{{count}}</text>
+            <text class="count-word">分钟</text>
+          </div>
+          <text class="imminent" if="{{state === 'imminent'}}">即将发车</text>
+          <text class="range" if="{{state === 'cycle'}}">{{sub}}</text>
+          <text class="sub" if="{{state === 'ended' || state === 'noTimetable' || state === 'cycleWait'}}">{{sub}}</text>
+        </div>
+
+        <text class="note">{{listNote}}</text>
+
+        <div class="row" for="(i, row) in rows">
+          <text class="row-time">{{row.time}}</text>
+          <div class="row-routes">
+            <text class="row-route" for="(j, r) in row.routes">{{r}}</text>
+          </div>
+        </div>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import { chinaNow, automaticMode, headerText, buildView, stationNames, pad2 } from '../../common/schedule.js'
+import { getMode, loadMode } from '../../common/mode.js'
+
+export default {
+  protected: {
+    station: '0'
+  },
+  private: {
+    stationName: '',
+    clock: '--:--',
+    modeText: '',
+    state: 'normal',
+    label: '',
+    big: '',
+    count: 0,
+    sub: '',
+    routes: [],
+    dests: [],
+    rows: [],
+    listNote: '',
+    stationIndex: 0,
+    rootClass: 'page',
+    leaving: false,
+    timer: 0,
+    sx: 0,
+    sy: 0,
+    tracking: false,
+    openedAt: 0
+  },
+  onInit() {
+    const idx = Number(this.station)
+    this.stationIndex = isNaN(idx) ? 0 : idx
+    this.stationName = stationNames[this.stationIndex] || stationNames[0]
+  },
+  onReady() {
+    const screen = this.$element('screen')
+    if (screen && screen.requestFocus) screen.requestFocus(true)
+  },
+  onShow() {
+    loadMode(() => this.render())
+    this.render()
+    clearInterval(this.timer)
+    this.timer = setInterval(() => this.render(), 10000)
+  },
+  onHide() {
+    clearInterval(this.timer)
+  },
+  onBackPress() {
+    this.leave()
+    return true
+  },
+  render() {
+    const now = chinaNow()
+    const pref = getMode()
+    const mode = pref === 'auto' ? automaticMode(now.day, now.date) : pref
+    const view = buildView(mode, this.stationIndex, now.minutes)
+    this.clock = `${pad2(now.hour)}:${pad2(now.min)}`
+    this.modeText = headerText(now, mode, pref !== 'auto')
+    this.state = view.state
+    this.label = view.label
+    this.big = view.big
+    this.count = view.count || 0
+    this.sub = view.sub
+    this.routes = view.routes
+    this.dests = view.dests
+    this.rows = view.rows
+    this.listNote = view.listNote
+  },
+  back() {
+    if (Date.now() - this.openedAt < 600) return
+    this.leave()
+  },
+  leave() {
+    if (this.leaving) return
+    this.leaving = true
+    this.rootClass = 'page out'
+    setTimeout(() => router.back(), 160)
+  },
+  onTouchStart(e) {
+    const t = e.touches && e.touches[0]
+    if (!t) return
+    this.sx = t.clientX
+    this.sy = t.clientY
+    this.tracking = true
+  },
+  onTouchEnd(e) {
+    const t = e.changedTouches && e.changedTouches[0]
+    if (!t || !this.tracking) return
+    this.tracking = false
+    const dx = t.clientX - this.sx
+    const dy = t.clientY - this.sy
+    if (Math.abs(dy) > 50) return
+    if (dx > 70) {
+      this.leave()
+    } else if (dx < -70) {
+      this.gotoMode()
+    }
+  },
+  gotoMode() {
+    const now = Date.now()
+    if (now - this.openedAt < 600) return
+    this.openedAt = now
+    router.push({ uri: '/pages/mode' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 432px;
+  height: 514px;
+  background-color: #000000;
+  flex-direction: column;
+  animation-name: pageIn;
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+
+.out {
+  animation-name: pageOut;
+  animation-duration: 160ms;
+  animation-timing-function: ease-in;
+}
+
+@keyframes pageIn {
+  0% { transform: translateX(64px); opacity: 0; }
+  100% { transform: translateX(0px); opacity: 1; }
+}
+
+@keyframes pageOut {
+  0% { transform: translateX(0px); opacity: 1; }
+  100% { transform: translateX(48px); opacity: 0; }
+}
+
+.topbar {
+  width: 432px;
+  height: 96px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 36px;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.back {
+  flex-direction: row;
+  align-items: center;
+}
+
+.chev {
+  font-size: 30px;
+  color: #ffffff;
+  margin-right: 6px;
+}
+
+.station {
+  font-size: 30px;
+  color: #ffffff;
+}
+
+.head-right {
+  flex-direction: row;
+  align-items: center;
+}
+
+.mode {
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.clock {
+  font-size: 22px;
+  color: #ffffff;
+  margin-left: 8px;
+}
+
+.screen {
+  width: 432px;
+  height: 418px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.content {
+  width: 432px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 48px;
+}
+
+.hero {
+  width: 432px;
+  margin-top: 12px;
+  border-radius: 28px;
+  background-color: #1c1c1e;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.hero-top {
+  width: 384px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.label {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.hero-dests {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.dest {
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: bold;
+  line-height: 20px;
+}
+
+.big {
+  font-size: 88px;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+.big-small {
+  font-size: 44px;
+  color: #ffffff;
+  margin-top: 8px;
+}
+
+.count {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.count-word {
+  font-size: 28px;
+  color: #ffffff;
+}
+
+.count-num {
+  font-size: 42px;
+  color: #ff453a;
+  font-weight: bold;
+  margin-left: 8px;
+  margin-right: 8px;
+}
+
+.imminent {
+  font-size: 32px;
+  color: #ff453a;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.range {
+  font-size: 30px;
+  color: #ffffff;
+  margin-top: 8px;
+}
+
+.sub {
+  font-size: 20px;
+  color: #ffffff;
+  margin-top: 8px;
+}
+
+.note {
+  width: 432px;
+  height: 24px;
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: bold;
+  padding-left: 24px;
+  padding-top: 6px;
+}
+
+.row {
+  width: 432px;
+  flex-direction: row;
+  align-items: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  padding-left: 24px;
+  padding-right: 24px;
+  border-bottom-width: 1px;
+  border-bottom-color: #2c2c2e;
+}
+
+.row-time {
+  width: 104px;
+  font-size: 34px;
+  color: #ffffff;
+}
+
+.row-routes {
+  flex-direction: column;
+  width: 280px;
+}
+
+.row-route {
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: bold;
+}
+</style>
