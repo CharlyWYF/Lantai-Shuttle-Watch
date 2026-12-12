@@ -1,6 +1,6 @@
 # 兰台下一班 · Redmi Watch 6 手表版
 
-[Lantai-Shuttle](https://github.com/CharlyWYF/Lantai-Shuttle) 班车时刻的手表移植版。Xiaomi Vela 快应用，只做一件事：选出发点 → 看下一班。
+[Lantai-Shuttle](https://github.com/CharlyWYF/Lantai-Shuttle) 班车时刻的手表移植版（应用名「下一班」）。Xiaomi Vela 快应用，只做一件事：选出发点 → 看下一班。
 
 规格见 [SPEC.md](SPEC.md)，视觉稿见 [docs/mock.png](docs/mock.png)（选站 / 正常态 / 早高峰 / 时刻表）。
 

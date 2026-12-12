@@ -4,7 +4,7 @@ Redmi Watch 6 上的 Vela 快应用。选出发点 → 看下一班。无网络�
 
 - 设备：Redmi Watch 6（p65），432×514，DPR 2，HyperOS 3
 - 框架：Xiaomi Vela 快应用（`.ux` + `manifest.json`），产物 `.rpk`
-- 包名 `com.charlyw.lantai`，应用名「兰台下一班」，图标沿用网页版 `icon.svg`
+- 包名 `com.charlyw.lantai`，应用名「下一班」，图标沿用网页版 `icon.svg`
 
 ---
 

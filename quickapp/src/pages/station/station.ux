@@ -5,14 +5,23 @@
         <text class="chev">〈</text>
         <text class="station">{{stationName}}</text>
       </div>
-      <div class="head-right" onclick="gotoMode">
-        <text class="mode">{{modeText}}</text>
-        <text class="clock">{{clock}}</text>
-      </div>
+      <text class="clock">{{clock}}</text>
     </div>
 
     <scroll id="screen" class="screen" scroll-y="true" rotation-sensitivity="2">
       <div class="content">
+        <div class="mode-toggle">
+          <div class="{{segAuto}}" onclick="chooseMode('auto')">
+            <text class="seg-text">自动</text>
+          </div>
+          <div class="{{segWork}}" onclick="chooseMode('work')">
+            <text class="{{workText}}">工作日</text>
+          </div>
+          <div class="{{segHoliday}}" onclick="chooseMode('holiday')">
+            <text class="{{holidayText}}">节假日</text>
+          </div>
+        </div>
+
         <div class="hero">
           <div class="hero-top">
             <text class="label" if="{{label}}">{{label}}</text>
@@ -36,11 +45,16 @@
 
         <text class="note">{{listNote}}</text>
 
-        <div class="row" for="(i, row) in rows">
-          <text class="row-time">{{row.time}}</text>
-          <div class="row-routes">
-            <text class="row-route" for="(j, r) in row.routes">{{r}}</text>
+        <div class="stop-card" for="(i, row) in rows">
+          <div class="stop-top">
+            <text class="stop-time">{{row.time}}</text>
+            <div class="stop-left" if="{{row.left > 0}}">
+              <text class="stop-left-num">{{row.left}}</text>
+              <text class="stop-left-word">分钟</text>
+            </div>
+            <text class="stop-now" if="{{row.left === 0}}">即将发车</text>
           </div>
+          <text class="stop-route" for="(j, r) in row.routes">{{r}}</text>
         </div>
       </div>
     </scroll>
@@ -49,8 +63,10 @@
 
 <script>
 import router from '@system.router'
-import { chinaNow, automaticMode, headerText, buildView, stationNames, pad2 } from '../../common/schedule.js'
-import { getMode, loadMode } from '../../common/mode.js'
+import { chinaNow, automaticMode, buildView, stationNames, pad2 } from '../../common/schedule.js'
+import { getMode, loadMode, setMode } from '../../common/mode.js'
+
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 export default {
   protected: {
@@ -59,7 +75,12 @@ export default {
   private: {
     stationName: '',
     clock: '--:--',
-    modeText: '',
+    modePref: 'auto',
+    segAuto: 'seg seg-on',
+    segWork: 'seg',
+    segHoliday: 'seg',
+    workText: 'seg-text',
+    holidayText: 'seg-text',
     state: 'normal',
     label: '',
     big: '',
@@ -75,8 +96,7 @@ export default {
     timer: 0,
     sx: 0,
     sy: 0,
-    tracking: false,
-    openedAt: 0
+    tracking: false
   },
   onInit() {
     const idx = Number(this.station)
@@ -105,8 +125,14 @@ export default {
     const pref = getMode()
     const mode = pref === 'auto' ? automaticMode(now.day, now.date) : pref
     const view = buildView(mode, this.stationIndex, now.minutes)
+
+    this.modePref = pref
+    this.segAuto = pref === 'auto' ? 'seg seg-on' : 'seg'
+    this.segWork = pref === 'work' ? 'seg seg-on' : 'seg'
+    this.segHoliday = pref === 'holiday' ? 'seg seg-on' : 'seg'
+    this.workText = mode === 'work' ? 'seg-text seg-red' : 'seg-text'
+    this.holidayText = mode === 'holiday' ? 'seg-text seg-red' : 'seg-text'
     this.clock = `${pad2(now.hour)}:${pad2(now.min)}`
-    this.modeText = headerText(now, mode, pref !== 'auto')
     this.state = view.state
     this.label = view.label
     this.big = view.big
@@ -117,8 +143,11 @@ export default {
     this.rows = view.rows
     this.listNote = view.listNote
   },
+  chooseMode(value) {
+    setMode(value)
+    this.render()
+  },
   back() {
-    if (Date.now() - this.openedAt < 600) return
     this.leave()
   },
   leave() {
@@ -141,17 +170,7 @@ export default {
     const dx = t.clientX - this.sx
     const dy = t.clientY - this.sy
     if (Math.abs(dy) > 50) return
-    if (dx > 70) {
-      this.leave()
-    } else if (dx < -70) {
-      this.gotoMode()
-    }
-  },
-  gotoMode() {
-    const now = Date.now()
-    if (now - this.openedAt < 600) return
-    this.openedAt = now
-    router.push({ uri: '/pages/mode' })
+    if (dx > 70) this.leave()
   }
 }
 </script>
@@ -185,13 +204,13 @@ export default {
 
 .topbar {
   width: 432px;
-  height: 96px;
+  height: 68px;
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  padding-top: 36px;
-  padding-left: 32px;
-  padding-right: 32px;
+  padding-top: 12px;
+  padding-left: 48px;
+  padding-right: 48px;
 }
 
 .back {
@@ -200,36 +219,24 @@ export default {
 }
 
 .chev {
-  font-size: 30px;
+  font-size: 32px;
   color: #ffffff;
   margin-right: 6px;
 }
 
 .station {
+  font-size: 32px;
+  color: #ffffff;
+}
+
+.clock {
   font-size: 30px;
   color: #ffffff;
 }
 
-.head-right {
-  flex-direction: row;
-  align-items: center;
-}
-
-.mode {
-  font-size: 17px;
-  color: #ffffff;
-  font-weight: bold;
-}
-
-.clock {
-  font-size: 22px;
-  color: #ffffff;
-  margin-left: 8px;
-}
-
 .screen {
   width: 432px;
-  height: 418px;
+  height: 446px;
   flex-direction: column;
   align-items: flex-start;
 }
@@ -241,15 +248,52 @@ export default {
   padding-bottom: 48px;
 }
 
+.mode-toggle {
+  width: 384px;
+  height: 48px;
+  margin-top: 4px;
+  margin-left: 24px;
+  border-radius: 24px;
+  background-color: #1c1c1e;
+  flex-direction: row;
+  align-items: center;
+  padding: 4px;
+}
+
+.seg {
+  width: 124px;
+  height: 40px;
+  border-radius: 20px;
+  border-width: 2px;
+  border-color: #1c1c1e;
+  justify-content: center;
+  align-items: center;
+}
+
+.seg-on {
+  border-color: #ff453a;
+  background-color: #242426;
+}
+
+.seg-text {
+  font-size: 19px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.seg-red {
+  color: #ff453a;
+}
+
 .hero {
   width: 432px;
-  margin-top: 12px;
+  margin-top: 14px;
   border-radius: 28px;
   background-color: #1c1c1e;
   flex-direction: column;
   align-items: flex-start;
-  padding-top: 16px;
-  padding-bottom: 16px;
+  padding-top: 18px;
+  padding-bottom: 18px;
   padding-left: 24px;
   padding-right: 24px;
 }
@@ -262,7 +306,7 @@ export default {
 }
 
 .label {
-  font-size: 22px;
+  font-size: 24px;
   color: #ffffff;
 }
 
@@ -272,20 +316,20 @@ export default {
 }
 
 .dest {
-  font-size: 17px;
+  font-size: 19px;
   color: #ffffff;
   font-weight: bold;
-  line-height: 20px;
+  line-height: 22px;
 }
 
 .big {
   font-size: 88px;
   color: #ffffff;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .big-small {
-  font-size: 44px;
+  font-size: 46px;
   color: #ffffff;
   margin-top: 8px;
 }
@@ -293,16 +337,16 @@ export default {
 .count {
   flex-direction: row;
   align-items: center;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .count-word {
-  font-size: 28px;
+  font-size: 34px;
   color: #ffffff;
 }
 
 .count-num {
-  font-size: 42px;
+  font-size: 46px;
   color: #ff453a;
   font-weight: bold;
   margin-left: 8px;
@@ -310,60 +354,86 @@ export default {
 }
 
 .imminent {
-  font-size: 32px;
+  font-size: 34px;
   color: #ff453a;
   font-weight: bold;
   margin-top: 8px;
 }
 
 .range {
-  font-size: 30px;
+  font-size: 32px;
   color: #ffffff;
   margin-top: 8px;
 }
 
 .sub {
-  font-size: 20px;
+  font-size: 22px;
   color: #ffffff;
   margin-top: 8px;
 }
 
 .note {
   width: 432px;
-  height: 24px;
-  font-size: 17px;
+  height: 26px;
+  font-size: 19px;
   color: #ffffff;
   font-weight: bold;
   padding-left: 24px;
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
-.row {
+.stop-card {
   width: 432px;
-  flex-direction: row;
-  align-items: center;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  margin-top: 10px;
+  border-radius: 24px;
+  background-color: #1c1c1e;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 14px;
+  padding-bottom: 16px;
   padding-left: 24px;
   padding-right: 24px;
-  border-bottom-width: 1px;
-  border-bottom-color: #2c2c2e;
 }
 
-.row-time {
-  width: 104px;
-  font-size: 34px;
+.stop-top {
+  width: 384px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stop-time {
+  font-size: 38px;
   color: #ffffff;
 }
 
-.row-routes {
-  flex-direction: column;
-  width: 280px;
+.stop-left {
+  flex-direction: row;
+  align-items: center;
 }
 
-.row-route {
-  font-size: 17px;
+.stop-left-word {
+  font-size: 38px;
+  color: #ffffff;
+  margin-left: 6px;
+}
+
+.stop-left-num {
+  font-size: 38px;
+  color: #ff453a;
+  font-weight: bold;
+}
+
+.stop-now {
+  font-size: 22px;
+  color: #ff453a;
+  font-weight: bold;
+}
+
+.stop-route {
+  font-size: 20px;
   color: #ffffff;
   font-weight: bold;
+  margin-top: 8px;
 }
 </style>

@@ -85,7 +85,11 @@ export function buildView(mode, station, nowMinutes) {
   const cycle = morningCycle(mode, station);
   const departures = upcoming(mode, station, nowMinutes);
   const next = departures[0];
-  const listOf = list => list.map(d => ({ time: d.time, routes: d.trips.map(t => t.route) }));
+  const rowOf = d => ({
+    time: d.time,
+    routes: d.trips.map(t => t.route),
+    left: Math.max(0, minute(d.time) - Math.floor(nowMinutes))
+  });
 
   if (station === 2 && mode === 'holiday') {
     return { state: 'noTimetable', label: '', big: '未列出', sub: '节假日表未列此站班次', count: 0, routes: [], dests: [], rows: [], listNote: '' };
@@ -94,7 +98,7 @@ export function buildView(mode, station, nowMinutes) {
     return {
       state: 'cycle', label: '早间循环', big: '循环发车', sub: `${cycle.start}–${cycle.end}`, count: 0,
       routes: [cycle.route], dests: [destOf(cycle.route)],
-      rows: listOf(departures), listNote: '循环结束后'
+      rows: departures.map(rowOf), listNote: '循环结束后'
     };
   }
   if (cycle && nowMinutes < minute(cycle.start)) {
@@ -103,7 +107,7 @@ export function buildView(mode, station, nowMinutes) {
       state: 'cycleWait', label: '下一班', big: cycle.start, count: left,
       sub: `循环发车 ${cycle.start}–${cycle.end}`,
       routes: [cycle.route], dests: [destOf(cycle.route)],
-      rows: listOf(departures), listNote: '循环结束后'
+      rows: departures.map(rowOf), listNote: '循环结束后'
     };
   }
   if (!next) {
@@ -119,7 +123,7 @@ export function buildView(mode, station, nowMinutes) {
     sub: '',
     routes,
     dests: routes.map(destOf),
-    rows: departures.slice(1).map(d => ({ time: d.time, routes: d.trips.map(t => t.route) })),
+    rows: departures.slice(1).map(rowOf),
     listNote: ''
   };
 }

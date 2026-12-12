@@ -1,8 +1,8 @@
 {
   "package": "com.charlyw.lantai",
-  "name": "兰台下一班",
-  "versionName": "0.7.2",
-  "versionCode": 13,
+  "name": "下一班",
+  "versionName": "0.11.1",
+  "versionCode": 28,
   "minPlatformVersion": 1200,
   "icon": "/common/logo.png",
   "deviceTypeList": [
@@ -28,9 +28,6 @@
       },
       "pages/station": {
         "component": "station"
-      },
-      "pages/mode": {
-        "component": "mode"
       }
     }
   }
